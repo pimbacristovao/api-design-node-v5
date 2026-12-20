@@ -21,7 +21,7 @@ export const validateBody = (schema: ZodSchema) => {
       next(e)
     }
   }
-}
+}feat(api): adiciona rotas base e middleware de validação
 
 export const validateParams = (schema: ZodSchema) => {
   return (req: Request, res: Response, next: NextFunction) => {
