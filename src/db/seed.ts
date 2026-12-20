@@ -1,7 +1,7 @@
 import { db } from './connection.ts'
 import { users, habits, entries, tags, habitTags } from './schema.ts'
 import { pathToFileURL } from 'node:url'
-// import { hashPassword } from '../utils/password.ts'
+import { hashPassword } from '../utils/password.ts'
 
 async function seed() {
   console.log('🌱 Starting database seed...')
@@ -17,16 +17,16 @@ async function seed() {
 
     // Step 2: Create foundation data
     console.log('Creating demo users...')
-    // const hashedPassword = await hashPassword('demo123')
+    const hashedPassword = await hashPassword('demo123')
 
     const [demoUser] = await db
       .insert(users)
       .values({
         email: 'demo@habittracker.com',
         username: 'demouser',
-        password: 'demo123',
-        firstname: 'Demo',
-        lastname: 'User',
+        password: hashedPassword,
+        firstName: 'Demo',
+        lastName: 'User',
       })
       .returning()
 
