@@ -1,9 +1,19 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { validateBody, validateParams } from '../middlewares/validation.ts'
+import { validateBody, validateParams } from '../middleware/validation.ts'
+import { authenticateToken } from '../middleware/auth.ts'
+import {
+  createHabit,
+  getUserHabits,
+  updateHabit,
+} from '../controllers/habitController.ts'
 
 const createHabitSchema = z.object({
   name: z.string(),
+  description: z.string(),
+  frequency: z.string(),
+  targetCount: z.number(),
+  tagIds: z.array(z.string()).optional(),
 })
 
 const completeParamsSchema = z.object({
@@ -12,15 +22,12 @@ const completeParamsSchema = z.object({
 
 const router = Router()
 
+router.use(authenticateToken)
+
 // Habit-specific routes
-router.get('/', (req, res) => {
-  res.json({ message: 'Get all habits' })
-})
-
-router.post('/', validateBody(createHabitSchema), (req, res) => {
-  res.status(201).json({ message: 'Habit created' })
-})
-
+router.post('/', validateBody(createHabitSchema), createHabit)
+router.get('/', getUserHabits)
+router.patch('/:id', updateHabit)
 router.delete('/:id', validateParams(completeParamsSchema), (req, res) => {
   res.status(201).json({ message: 'Habit deleted' })
 })

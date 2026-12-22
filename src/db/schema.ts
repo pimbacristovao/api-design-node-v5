@@ -109,7 +109,6 @@ export type Tag = typeof tags.$inferSelect
 export type HabitTag = typeof habitTags.$inferSelect
 
 export const insertUserSchema = createInsertSchema(users)
-export const insertHabitSchema = createInsertSchema(habits)
 export const insertEntrySchema = createInsertSchema(entries)
 export const insertTagSchema = createInsertSchema(tags)
 export const insertHabitTagSchema = createInsertSchema(habitTags)
