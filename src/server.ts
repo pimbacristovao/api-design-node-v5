@@ -6,6 +6,7 @@ import cors from 'cors'
 import morgan from 'morgan'
 import helmet from 'helmet'
 import { isTest } from '../env.ts'
+import { APIError, errorHandler } from './middleware/errorHandler.ts'
 
 const app = express()
 app.use(helmet())
@@ -18,6 +19,10 @@ app.use(
   }),
 )
 
+app.use((_, __, next) => {
+  next(new APIError('Validation error', 'Validation error', 400))
+})
+
 app.get('/health', (req, res) => {
   res.send('<button>another</button>')
 })
@@ -25,6 +30,8 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes)
 app.use('/api/users', userRoutes)
 app.use('/api/habits', habitRoutes)
+
+app.use(errorHandler)
 
 export { app }
 
