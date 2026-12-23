@@ -19,9 +19,9 @@ app.use(
   }),
 )
 
-app.use((_, __, next) => {
-  next(new APIError('Validation error', 'Validation error', 400))
-})
+// app.use((_, __, next) => {
+//   next(new APIError('Validation error', 'Validation error', 400))
+// })
 
 app.get('/health', (req, res) => {
   res.send('<button>another</button>')
