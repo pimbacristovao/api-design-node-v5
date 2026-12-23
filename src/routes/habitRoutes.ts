@@ -6,18 +6,36 @@ import {
   createHabit,
   getUserHabits,
   updateHabit,
+  getHabitById,
+  deleteHabit,
+  // completeHabit,
+  // getHabitsByTag,
+  // addTagsToHabit,
 } from '../controllers/habitController.ts'
 
 const createHabitSchema = z.object({
-  name: z.string(),
-  description: z.string(),
-  frequency: z.string(),
-  targetCount: z.number(),
-  tagIds: z.array(z.string()).optional(),
+  name: z.string().min(1, 'Habit name is required').max(100, 'Name too long'),
+  description: z.string().optional(),
+  frequency: z.enum(['daily', 'weekly', 'monthly'], {
+    error: () => ({
+      message: 'Frequency must be daily, weekly, or monthly',
+    }),
+  }),
+  targetCount: z.number().int().positive().optional().default(1),
+  tagIds: z.array(z.string().uuid()).optional(),
 })
 
-const completeParamsSchema = z.object({
-  id: z.string(),
+const updateHabitSchema = z.object({
+  name: z.string().min(1).max(100).optional(),
+  description: z.string().optional(),
+  frequency: z.enum(['daily', 'weekly', 'monthly']).optional(),
+  targetCount: z.number().int().positive().optional(),
+  isActive: z.boolean().optional(),
+  tagIds: z.array(z.string().uuid()).optional(),
+})
+
+const uuidSchema = z.object({
+  id: z.string().uuid('Invalid habit ID format'),
 })
 
 const router = Router()
@@ -25,25 +43,35 @@ const router = Router()
 router.use(authenticateToken)
 
 // Habit-specific routes
-router.post('/', validateBody(createHabitSchema), createHabit)
 router.get('/', getUserHabits)
-router.patch('/:id', updateHabit)
-router.delete('/:id', validateParams(completeParamsSchema), (req, res) => {
-  res.status(201).json({ message: 'Habit deleted' })
-})
-
-// Habit completion routes
-router.post(
-  '/:id/complete',
-  validateParams(completeParamsSchema),
-  validateBody(createHabitSchema),
-  (req, res) => {
-    res.json({ message: `Mark habit ${req.params.id} complete` })
-  },
+router.post('/', validateBody(createHabitSchema), createHabit)
+router.patch(
+  '/:id',
+  validateParams(uuidSchema),
+  validateBody(updateHabitSchema),
+  updateHabit,
 )
+router.get('/:id', validateParams(uuidSchema), getHabitById)
+router.delete('/:id', validateParams(uuidSchema), deleteHabit)
 
-router.get('/:id/stats', (req, res) => {
-  res.json({ message: `Get stats for habit ${req.params.id}` })
-})
+// Additional habit-specific routes
+// router.post(
+//   '/:id/complete',
+//   validateParams(uuidSchema),
+//   validateBody(z.object({ note: z.string().optional() })),
+//   completeHabit
+// )
+
+// Tag relationship routes
+// router.get('/tag/:tagId',
+//   validateParams(z.object({ tagId: z.string().uuid() })),
+//   getHabitsByTag
+// )
+// router.post(
+//   '/:id/tags',
+//   validateParams(uuidSchema),
+//   validateBody(z.object({ tagIds: z.array(z.string().uuid()).min(1) })),
+//   addTagsToHabit
+// )
 
 export default router

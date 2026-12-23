@@ -1,8 +1,8 @@
 import type { Response } from 'express'
 import type { AuthenticatedRequest } from '../middleware/auth.ts'
 import { db } from '../db/connection.ts'
-import { habits, entries, habitTags, tags } from '../db/schema.ts'
-import { eq, and, desc, inArray } from 'drizzle-orm'
+import { habits, entries, habitTags } from '../db/schema.ts'
+import { eq, and, desc } from 'drizzle-orm'
 
 export const createHabit = async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -22,7 +22,7 @@ export const createHabit = async (req: AuthenticatedRequest, res: Response) => {
         .returning()
 
       if (tagIds && tagIds.length > 0) {
-        const habitTagValues = tagIds.map((tagId: number) => {
+        const habitTagValues = tagIds.map((tagId: string) => {
           return {
             habitId: newHabit.id,
             tagId,
@@ -73,24 +73,22 @@ export const updateHabit = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const id = req.params.id
     const { tagIds, ...updates } = req.body
-    console.log('update: ', updates, tagIds, '\n\n\n')
-
     const result = await db.transaction(async (tx) => {
       const [updatedHabit] = await tx
         .update(habits)
-        .set({ ...updates, updateAt: new Date() })
+        .set({ ...updates, updatedAt: new Date() })
         .where(and(eq(habits.id, id), eq(habits.userId, req.user!.id)))
         .returning()
 
       if (!updatedHabit) {
-        return res.status(401).end()
+        return undefined
       }
 
       if (tagIds !== undefined) {
         await tx.delete(habitTags).where(eq(habitTags.habitId, id))
 
         if (tagIds.length > 0) {
-          const habitTagValues = tagIds.map((tagId: number) => ({
+          const habitTagValues = tagIds.map((tagId: string) => ({
             habitId: id,
             tagId,
           }))
@@ -101,8 +99,79 @@ export const updateHabit = async (req: AuthenticatedRequest, res: Response) => {
 
       return updatedHabit
     })
-    res.json({ message: 'Habit updated successfully', habit: result })
+
+    if (!result) {
+      return res.status(404).json({ error: 'Habit not found' })
+    }
+
+    return res.json({ message: 'Habit updated successfully', habit: result })
   } catch (error) {
     res.status(500).json({ message: 'Error updating habit', error })
+  }
+}
+
+export const getHabitById = async (
+  req: AuthenticatedRequest,
+  res: Response
+) => {
+  try {
+    const { id } = req.params
+    const userId = req.user!.id
+
+    const habit = await db.query.habits.findFirst({
+      where: and(eq(habits.id, id), eq(habits.userId, userId)),
+      with: {
+        habitTags: {
+          with: {
+            tag: true,
+          },
+        },
+        entries: {
+          orderBy: [desc(entries.completionDate)],
+          limit: 10, // Recent entries only
+        },
+      },
+    })
+
+    if (!habit) {
+      return res.status(404).json({ error: 'Habit not found' })
+    }
+
+    // Transform the data
+    const habitWithTags = {
+      ...habit,
+      tags: habit.habitTags.map((ht) => ht.tag),
+      habitTags: undefined,
+    }
+
+    res.json({
+      habit: habitWithTags,
+    })
+  } catch (error) {
+    console.error('Get habit error:', error)
+    res.status(500).json({ error: 'Failed to fetch habit' })
+  }
+}
+
+export const deleteHabit = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params
+    const userId = req.user!.id
+
+    const [deletedHabit] = await db
+      .delete(habits)
+      .where(and(eq(habits.id, id), eq(habits.userId, userId)))
+      .returning()
+
+    if (!deletedHabit) {
+      return res.status(404).json({ error: 'Habit not found' })
+    }
+
+    res.json({
+      message: 'Habit deleted successfully',
+    })
+  } catch (error) {
+    console.error('Delete habit error:', error)
+    res.status(500).json({ error: 'Failed to delete habit' })
   }
 }

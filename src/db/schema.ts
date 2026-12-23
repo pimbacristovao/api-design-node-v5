@@ -104,17 +104,10 @@ export const habitTagsRelations = relations(habitTags, ({ one }) => ({
 export type User = typeof users.$inferSelect
 export type NewUser = typeof users.$inferInsert
 export type Habit = typeof habits.$inferSelect
+export type NewHabit = typeof habits.$inferInsert
 export type Entry = typeof entries.$inferSelect
 export type Tag = typeof tags.$inferSelect
 export type HabitTag = typeof habitTags.$inferSelect
 
 export const insertUserSchema = createInsertSchema(users)
-export const insertEntrySchema = createInsertSchema(entries)
-export const insertTagSchema = createInsertSchema(tags)
-export const insertHabitTagSchema = createInsertSchema(habitTags)
-
 export const selectUserSchema = createSelectSchema(users)
-export const selectHabitSchema = createSelectSchema(habits)
-export const selectEntrySchema = createSelectSchema(entries)
-export const selectTagSchema = createSelectSchema(tags)
-export const selectHabitTagSchema = createSelectSchema(habitTags)
