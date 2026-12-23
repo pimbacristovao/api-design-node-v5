@@ -24,7 +24,7 @@ app.use(
 // })
 
 app.get('/health', (req, res) => {
-  res.send('<button>another</button>')
+  res.send('OK')
 })
 
 app.use('/api/auth', authRoutes)
