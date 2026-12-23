@@ -1,26 +1,94 @@
-## API Design with Node.js, v5 Course
+# Habit Tracker API
 
-This is a companion repository for the [API Design with Node.js, v5](https://frontendmasters.com/courses/api-design-nodejs-v5) course on Frontend Masters.
-[![Frontend Masters](https://static.frontendmasters.com/assets/brand/logos/full.png)](https://frontendmasters.com/courses/api-design-nodejs-v5)
+Projeto estudantil de uma API REST para acompanhamento de hábitos, desenvolvido como exercício prático seguindo o curso [API Design in Node v5](https://frontendmasters.com/courses/api-design-nodejs-v5/) da Master.dev / Frontend Masters. Este repositório é uma implementação independente e não o projeto oficial do curso.
 
-### Course Notes
+## Funcionalidades
 
-Click [here](https://api-design-with-node-v5.super.site/) to view the course notes on Notion.
+- Registo e autenticação de utilizadores com passwords protegidas por bcrypt e tokens JWT.
+- Rotas autenticadas para consultar e atualizar o perfil e alterar a password.
+- Criação, listagem, consulta, atualização e remoção de hábitos.
+- Validação de pedidos com Zod e persistência PostgreSQL através do Drizzle ORM.
+- Modelagem e operações de tags relacionadas com hábitos. O router de tags está implementado, mas ainda não está montado no servidor.
 
-### Setup Instructions
+## Tecnologias
+
+Node.js, TypeScript, Express 5, PostgreSQL, Drizzle ORM, Zod, JWT, bcrypt, Vitest e Supertest.
+
+## Requisitos
+
+- Node.js `>= 24.3.0`
+- PostgreSQL
+- npm
+
+## Configuração
+
+1. Clone o repositório e instale as dependências:
+
+   ```bash
+   git clone https://github.com/pimbacristovao/api-design-node-v5.git
+   cd api-design-node-v5
+   npm install
+   ```
+
+2. Crie o ficheiro `.env` a partir do exemplo (`Copy-Item .env.example .env` no PowerShell ou `cp .env.example .env` no macOS/Linux) e configure pelo menos:
+
+   ```env
+   DATABASE_URL=postgresql://<utilizador>:<password>@localhost:5432/<base_de_dados>
+   JWT_SECRET=<segredo-com-pelo-menos-32-caracteres>
+   APP_STAGE=dev
+   PORT=3000
+   BCRYPT_ROUNDS=12
+   ```
+
+   `DATABASE_URL` deve apontar para uma base PostgreSQL. `BCRYPT_ROUNDS` aceita valores entre 10 e 20; se omitido, usa 12. `JWT_EXPIRES_IN` é opcional e assume `7d`.
+
+3. Crie/atualize as tabelas com Drizzle:
+
+   ```bash
+   npm run db:push
+   ```
+
+   Em alternativa, gere migrações com `npm run db:generate` e aplique-as com `npm run db:migrate`.
+
+## Executar
 
 ```bash
-# Node.js 23.6.0 or higher is required for this project
-git clone https://github.com/Hendrixer/api-design-node-v5.git
-cd api-design-node-v5
-npm i
+npm run dev
 ```
 
-### Branches
+A API fica disponível em `http://localhost:3000`. O endpoint `GET /health` verifica se o servidor está a responder. Para iniciar sem modo watch, use `npm start`.
 
-- `main` is the starter project for the course
-- `lesson-X` branches represent checkpoints for starting each section [in the notes](https://api-design-with-node-v5.super.site/). These are only helpful if you wanted to start at a specific section and are not following the course from the beginning.
-- `lesson-X-solution` branches contain the completed code for each section [in the notes](https://api-design-with-node-v5.super.site/). You can `git diff` these branches with the `lesson-X` branches to see what code changed in each section
-- `live-lesson-X` branches are the live coded (solution) branches Scott pushes at the end of each section. They are similar to the `lesson-X-solution` branches.
+## Rotas disponíveis
 
-**Note:** The `live-lesson-X` branches are the best for debugging issues in your code since they match exactly what Scott codes during the course.
+As rotas em `/api/users` e `/api/habits` requerem o cabeçalho `Authorization: Bearer <token>`.
+
+| Método | Caminho | Acesso |
+| --- | --- | --- |
+| `POST` | `/api/auth/register` | Público |
+| `POST` | `/api/auth/login` | Público |
+| `GET` | `/api/users/profile` | Autenticado |
+| `PUT` | `/api/users/profile` | Autenticado |
+| `POST` | `/api/users/change-password` | Autenticado |
+| `GET` | `/api/habits` | Autenticado |
+| `POST` | `/api/habits` | Autenticado |
+| `GET` | `/api/habits/:id` | Autenticado |
+| `PATCH` | `/api/habits/:id` | Autenticado |
+| `DELETE` | `/api/habits/:id` | Autenticado |
+
+## Scripts úteis
+
+| Comando | Descrição |
+| --- | --- |
+| `npm run db:generate` | Gera ficheiros de migração |
+| `npm run db:push` | Sincroniza o schema com a base configurada |
+| `npm run db:migrate` | Aplica migrações |
+| `npm run db:studio` | Abre o Drizzle Studio |
+| `npm run db:seed` | Apaga os dados existentes e insere dados de demonstração |
+| `npm test` | Executa os testes |
+| `npm run test:coverage` | Executa os testes com cobertura |
+
+> **Atenção:** `db:seed` apaga os dados atuais antes de inserir os exemplos. Use-o apenas numa base descartável/de desenvolvimento. O setup dos testes também elimina e recria tabelas; configure o `.env.test` com uma base de testes dedicada antes de executar `npm test`. Nunca aponte esses comandos para uma base com dados importantes.
+
+## Contexto do curso
+
+O projeto acompanha os conceitos do curso [API Design in Node v5](https://frontendmasters.com/courses/api-design-nodejs-v5/). As notas do curso estão disponíveis [neste site](https://api-design-with-node-v5.super.site/).
