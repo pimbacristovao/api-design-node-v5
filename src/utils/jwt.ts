@@ -1,8 +1,8 @@
-import { jwtVerify, SignJWT } from 'jose'
+import { jwtVerify, SignJWT, type JWTPayload } from 'jose'
 import { createSecretKey } from 'crypto'
 import env from '../../env.ts'
 
-export interface JwtPayload {
+export interface JwtPayload extends JWTPayload {
   id: string
   email: string
   username: string
@@ -22,5 +22,19 @@ export const generateToken = (payload: JwtPayload) => {
 export const verifyToken = async (token: string): Promise<JwtPayload> => {
   const secretKey = createSecretKey(env.JWT_SECRET, 'utf-8')
   const { payload } = await jwtVerify(token, secretKey)
-  return payload as JwtPayload
+
+  if (
+    typeof payload.id !== 'string' ||
+    typeof payload.email !== 'string' ||
+    typeof payload.username !== 'string'
+  ) {
+    throw new Error('Invalid token payload')
+  }
+
+  return {
+    ...payload,
+    id: payload.id,
+    email: payload.email,
+    username: payload.username,
+  }
 }
